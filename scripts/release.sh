@@ -26,7 +26,7 @@ fi
 sed -i "s/^version: .*/version: $V+$CODE/" app/pubspec.yaml
 sed -i "s/^__version__ = .*/__version__ = \"$V\"/" server/nexo_server/__init__.py
 git add app/pubspec.yaml server/nexo_server/__init__.py
-git commit -q -m "Versión $V"
+git diff --cached --quiet || git commit -q -m "Versión $V"   # 1ª versión: puede no haber cambios
 git tag -a "v$V" -m "Nexo $V"
 git push -q origin main "v$V"
 
