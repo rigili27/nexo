@@ -1,0 +1,12 @@
+server/.venv/
+server/build/
+server/dist/
+server/*.spec
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Firma de Android: nunca al repo
+key.properties
+*.jks
+*.keystore

@@ -1,0 +1,74 @@
+# Botones del lanzador de Nexo.
+# La app vuelve a leer este archivo cada vez que tocás "refrescar".
+#
+# Cada botón tiene:
+#   name:    texto que se ve en la app
+#   icon:    browser, music, code, terminal, folder, game, chat, video, mail,
+#            settings, calculator, files, camera, star, apps
+#   color:   hex opcional, p.ej. "#7C4DFF"
+#   open:    URL, archivo o carpeta (se abre con la app predeterminada)
+#   command: comando a ejecutar
+# open y command aceptan un texto (vale para todos los SO) o un valor por sistema:
+#   command:
+#     linux: firefox
+#     windows: start chrome
+# Si un botón no tiene valor para tu sistema, no aparece.
+
+buttons:
+  - id: browser
+    name: Navegador
+    icon: browser
+    color: "#FF7043"
+    open: https://www.google.com
+
+  - id: youtube
+    name: YouTube
+    icon: video
+    color: "#E53935"
+    open: https://www.youtube.com
+
+  - id: spotify
+    name: Spotify
+    icon: music
+    color: "#1DB954"
+    command:
+      linux: spotify
+      windows: "start spotify:"
+
+  - id: files
+    name: Archivos
+    icon: folder
+    color: "#FFB300"
+    command:
+      linux: xdg-open ~
+      windows: explorer
+
+  - id: terminal
+    name: Terminal
+    icon: terminal
+    color: "#546E7A"
+    command:
+      linux: gnome-terminal || x-terminal-emulator
+      windows: start wt || start cmd
+
+  - id: vscode
+    name: VS Code
+    icon: code
+    color: "#2196F3"
+    command: code
+
+  - id: calc
+    name: Calculadora
+    icon: calculator
+    color: "#8D6E63"
+    command:
+      linux: gnome-calculator
+      windows: calc
+
+  - id: settings
+    name: Configuración
+    icon: settings
+    color: "#78909C"
+    command:
+      linux: cinnamon-settings
+      windows: "start ms-settings:"

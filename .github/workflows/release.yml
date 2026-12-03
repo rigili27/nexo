@@ -1,0 +1,83 @@
+# Al subir un tag vX.Y.Z: compila el APK firmado y publica un Release con
+# nexo.apk (la app lo baja para auto-actualizarse) y el zip del agente.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión desde el tag
+        id: v
+        run: |
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag inválido '$GITHUB_REF_NAME' (usá vX.Y.Z)"; exit 1
+          fi
+          MAJ=${BASH_REMATCH[1]}; MIN=${BASH_REMATCH[2]}; PAT=${BASH_REMATCH[3]}
+          if (( MIN > 99 || PAT > 99 )); then echo "::error::minor y patch tienen que ser <= 99"; exit 1; fi
+          echo "name=$MAJ.$MIN.$PAT" >> "$GITHUB_OUTPUT"
+          # versionCode de Android: tiene que crecer siempre (1.2.3 -> 10203)
+          echo "code=$((MAJ * 10000 + MIN * 100 + PAT))" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.0"
+          channel: stable
+          cache: true
+
+      - name: Clave de firma (desde los Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Faltan los secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nexo-release.jks"
+          cat > app/android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/nexo-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          EOF
+
+      - name: Tests y APK
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build apk --release \
+            --build-name=${{ steps.v.outputs.name }} \
+            --build-number=${{ steps.v.outputs.code }}
+          cp build/app/outputs/flutter-apk/app-release.apk ../nexo.apk
+
+      - name: Paquete del agente
+        run: |
+          sed -i "s/^__version__ = .*/__version__ = \"${{ steps.v.outputs.name }}\"/" server/nexo_server/__init__.py
+          cd server
+          zip -qr "../nexo-server-${{ steps.v.outputs.name }}.zip" . \
+            -x ".venv/*" "*__pycache__*" ".pytest_cache/*" "tests/*"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Nexo ${{ steps.v.outputs.name }}
+          generate_release_notes: true
+          files: |
+            nexo.apk
+            nexo-server-${{ steps.v.outputs.name }}.zip
